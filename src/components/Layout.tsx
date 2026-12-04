@@ -93,6 +93,43 @@ export function Layout({ children, networkError, onRetry }: LayoutProps) {
         ? 'border-[var(--ca-accent)] text-[var(--ca-text)]'
         : 'border-transparent text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]'
     }`;
+  const footerLinkCls =
+    'inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]';
+  const mobileTabCls = (active: boolean) =>
+    `relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium ${
+      active ? 'text-[var(--ca-accent)]' : 'text-[var(--ca-text-muted)]'
+    }`;
+
+  const footerLinkColumns = [
+    {
+      heading: t.footer.pagesHeading,
+      links: [
+        { to: '/', label: t.nav.home },
+        { to: '/shop', label: t.nav.shop },
+        { to: '/about', label: t.nav.about },
+        { to: '/contact', label: t.nav.contact },
+      ],
+    },
+    {
+      heading: t.footer.guidesHeading,
+      links: [
+        { to: '/faq', label: t.nav.faq },
+        { to: '/size-guide', label: t.nav.sizeGuide },
+        { to: '/shipping', label: t.nav.shipping },
+        { to: '/orders', label: t.nav.orders },
+      ],
+    },
+    {
+      heading: t.footer.accountHeading,
+      links: [
+        { to: '/profile', label: t.nav.profile },
+        { to: '/auth', label: t.nav.signIn },
+        { to: '/terms', label: t.nav.terms },
+        { to: '/privacy', label: t.nav.privacy },
+      ],
+      hasThemeToggle: true,
+    },
+  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--ca-bg)] text-[var(--ca-text)]">
@@ -271,142 +308,39 @@ export function Layout({ children, networkError, onRetry }: LayoutProps) {
               </p>
             </div>
 
-            <div>
-              <p className="text-xs font-semibold text-[var(--ca-text)]">
-                {t.footer.pagesHeading}
-              </p>
-              <ul className="mt-3 space-y-1 text-sm">
-                <li>
-                  <Link
-                    to={localize('/')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.home}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to={localize('/shop')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.shop}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to={localize('/about')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.about}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to={localize('/contact')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.contact}
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-[var(--ca-text)]">
-                {t.footer.guidesHeading}
-              </p>
-              <ul className="mt-3 space-y-1 text-sm">
-                <li>
-                  <Link
-                    to={localize('/faq')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.faq}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to={localize('/size-guide')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.sizeGuide}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to={localize('/shipping')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.shipping}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to={localize('/orders')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.orders}
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-[var(--ca-text)]">
-                {t.footer.accountHeading}
-              </p>
-              <ul className="mt-3 space-y-1 text-sm">
-                <li>
-                  <Link
-                    to={localize('/profile')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.profile}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to={localize('/auth')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.signIn}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to={localize('/terms')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.terms}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to={localize('/privacy')}
-                    className="inline-flex min-h-[44px] items-center text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {t.nav.privacy}
-                  </Link>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={toggleTheme}
-                    className="btn-press inline-flex min-h-[44px] items-center gap-2 text-sm text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
-                  >
-                    {theme === 'light' ? (
-                      <>
-                        <Moon className="h-3.5 w-3.5" /> {t.footer.darkMode}
-                      </>
-                    ) : (
-                      <>
-                        <Sun className="h-3.5 w-3.5" /> {t.footer.lightMode}
-                      </>
-                    )}
-                  </button>
-                </li>
-              </ul>
-            </div>
+            {footerLinkColumns.map((col) => (
+              <div key={col.heading}>
+                <p className="text-xs font-semibold text-[var(--ca-text)]">{col.heading}</p>
+                <ul className="mt-3 space-y-1 text-sm">
+                  {col.links.map((item) => (
+                    <li key={item.to}>
+                      <Link to={localize(item.to)} className={footerLinkCls}>
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                  {col.hasThemeToggle && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={toggleTheme}
+                        className="btn-press inline-flex min-h-[44px] items-center gap-2 text-sm text-[var(--ca-text-muted)] hover:text-[var(--ca-text)]"
+                      >
+                        {theme === 'light' ? (
+                          <>
+                            <Moon className="h-3.5 w-3.5" /> {t.footer.darkMode}
+                          </>
+                        ) : (
+                          <>
+                            <Sun className="h-3.5 w-3.5" /> {t.footer.lightMode}
+                          </>
+                        )}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            ))}
           </div>
 
           <div className="mt-10 flex flex-col items-start justify-between gap-2 text-xs text-[var(--ca-text-muted)] sm:flex-row sm:items-center">
@@ -422,34 +356,20 @@ export function Layout({ children, networkError, onRetry }: LayoutProps) {
         className="glass-bar pb-safe fixed inset-x-0 bottom-0 z-40 border-t md:hidden"
       >
         <div className="grid h-14 grid-cols-4 items-center">
-          <Link
-            to={localize('/')}
-            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium ${
-              basePath === '/' ? 'text-[var(--ca-accent)]' : 'text-[var(--ca-text-muted)]'
-            }`}
-          >
+          <Link to={localize('/')} className={mobileTabCls(basePath === '/')}>
             <Home className="h-4 w-4" />
             <span>{t.nav.home}</span>
           </Link>
           <Link
             to={localize('/shop')}
-            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium ${
+            className={mobileTabCls(
               basePath.startsWith('/shop') || basePath.startsWith('/product') || basePath.startsWith('/category')
-                ? 'text-[var(--ca-accent)]'
-                : 'text-[var(--ca-text-muted)]'
-            }`}
+            )}
           >
             <ShoppingBag className="h-4 w-4" />
             <span>{t.nav.shop}</span>
           </Link>
-          <Link
-            to={localize('/orders')}
-            className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium ${
-              basePath.startsWith('/orders')
-                ? 'text-[var(--ca-accent)]'
-                : 'text-[var(--ca-text-muted)]'
-            }`}
-          >
+          <Link to={localize('/orders')} className={mobileTabCls(basePath.startsWith('/orders'))}>
             <PackageCheck className="h-4 w-4" />
             <span className="inline-flex items-center gap-1">
               {t.nav.orders}
@@ -465,11 +385,7 @@ export function Layout({ children, networkError, onRetry }: LayoutProps) {
           </Link>
           <Link
             to={localize('/profile')}
-            className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium ${
-              basePath.startsWith('/profile') || basePath.startsWith('/auth')
-                ? 'text-[var(--ca-accent)]'
-                : 'text-[var(--ca-text-muted)]'
-            }`}
+            className={mobileTabCls(basePath.startsWith('/profile') || basePath.startsWith('/auth'))}
           >
             <UserIcon className="h-4 w-4" />
             <span>{t.nav.profile}{unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}</span>

@@ -20,6 +20,9 @@ import { resolveProductSlugRedirect } from '../services/slugRedirects';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 
+const SHARE_ACTION_CLS =
+  'btn-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2 text-xs font-medium text-[var(--ca-text)] hover:bg-[var(--ca-surface-subtle)]';
+
 function ProductNotFoundView({
   title,
   description,
@@ -582,11 +585,7 @@ export function ProductDetailPage() {
 
               <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="pdp-share-actions">
                 {canNativeShare && (
-                  <button
-                    type="button"
-                    onClick={handleNativeShare}
-                    className="btn-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2 text-xs font-medium text-[var(--ca-text)] hover:bg-[var(--ca-surface-subtle)]"
-                  >
+                  <button type="button" onClick={handleNativeShare} className={SHARE_ACTION_CLS}>
                     <Share2 className="h-3.5 w-3.5" />
                     {t.product.share}
                   </button>
@@ -594,11 +593,7 @@ export function ProductDetailPage() {
 
                 {(!canNativeShare || showShareFallbacks) && (
                   <>
-                    <button
-                      type="button"
-                      onClick={handleCopyLink}
-                      className="btn-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2 text-xs font-medium text-[var(--ca-text)] hover:bg-[var(--ca-surface-subtle)]"
-                    >
+                    <button type="button" onClick={handleCopyLink} className={SHARE_ACTION_CLS}>
                       {copiedLink ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                       ) : (
@@ -611,7 +606,7 @@ export function ProductDetailPage() {
                       href={whatsappShareHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-press inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2 text-xs font-medium text-[var(--ca-text)] hover:bg-[var(--ca-surface-subtle)]"
+                      className={SHARE_ACTION_CLS}
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       {t.product.shareWhatsApp}

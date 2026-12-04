@@ -27,10 +27,15 @@ All UI components talk exclusively to `/src/api/index.ts`. Switch backends with 
    - `ADMIN_TOKEN_SECRET` (32+ byte random string)
 3. Set `VITE_BACKEND=rest` and `VITE_API_BASE_URL=https://your-service.up.railway.app` on your frontend host.
 
-### C. Vercel / Netlify Frontend + Crawlability
-1. Build command: `npm run build` · Output directory: `dist`.
-2. Add SPA fallback rewrite (`/* -> /index.html`).
-3. **SEO Pre-rendering Note**: All product pages (`/product/:slug`) inject canonical URLs, OpenGraph tags, Twitter Cards, and Schema.org `Product` + `BreadcrumbList` JSON-LD dynamically. `public/robots.txt`, `public/sitemap.xml`, and `public/llms.txt` are copied directly to `dist/` for search engines and AI crawlers.
+### C. Netlify Frontend, Real 404s & Non-Netlify Files
+1. Build command: `npm run build` · Publish directory: `dist`.
+2. **Real 404s & Edge Guard**: Unknown routes fall through to `/* -> /404.html 404` (`public/_redirects` & `netlify.toml`) so missing pages return HTTP `404` instead of `200`. Product routes (`/product/:slug` and `/ur/product/:slug`) run through the Netlify Edge Function `netlify/edge-functions/product-guard.ts`, which checks active products (`is_active = true`) in Supabase via the anon key and returns `404` if missing/inactive.
+3. **Security & Caching**: All fonts are self-hosted (`public/fonts/*.woff2`). CSP splits `style-src-elem 'self'` and `style-src-attr 'unsafe-inline'`. Private routes (`/auth`, `/profile`, `/orders`, `/admin`, `/status` and `/ur/*`) return `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`; `robots.txt` does not list private paths.
+4. **Files NOT deployed to Netlify `dist/`** (kept in repo for local development, Node SSR/mock server, or alternate platforms):
+   - `server.ts` (local Vite dev server & Node REST/mock server on port 3000)
+   - `vercel.json` (Vercel header configuration reference)
+   - `scripts/prerender.ts` & `dist-ssr/` (build-time SSR/pre-render tooling)
+   - `tests/`, `load-tests/`, `docs/` (automated tests, k6 load plans, documentation)
 
 ---
 

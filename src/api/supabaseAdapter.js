@@ -9,15 +9,18 @@ import {
 } from '../utils/commerce';
 import { processSecureImageUpload } from '../utils/fileSecurity';
 import { sanitizePlainText, validateSafeSlug } from '../utils/security';
+import { adminManualEntrySchema, adminTermsSchema } from '../utils/validation';
 import {
   deriveItemIdempotencyKey,
   mapDbCategory,
   mapDbFeedbackThread,
+  mapDbManualEntry,
   mapDbNotification,
   mapDbOrder,
   mapDbPlan,
   mapDbProduct,
   mapDbProfile,
+  mapDbTermsPolicy,
   parsePlanMonths,
   toFriendlySupabaseError,
 } from '../utils/supabaseMapping';
@@ -388,6 +391,16 @@ export const supabaseAdapter = {
     },
 
     async getTermsPolicy() {
+      const sb = getSupabase();
+      const { data, error } = await sb
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'terms_policy')
+        .maybeSingle();
+      if (error) throw toFriendlySupabaseError(error, 'Could not load Terms & Policy.');
+      if (data?.value) {
+        return mapDbTermsPolicy(data.value);
+      }
       return { ...DEFAULT_TERMS_POLICY };
     },
   },
@@ -877,13 +890,19 @@ export const supabaseAdapter = {
       const sb = getSupabase();
       await requireAdminUser(sb);
 
-      const [{ data: statsData }, orders, products] = await Promise.all([
-        sb.rpc('admin_stats'),
-        this.listAllOrders(_adminToken),
-        this.listAdminProducts(_adminToken),
-      ]);
+      const [{ data: statsData, error: statsError }, orders, products, manualEntries] =
+        await Promise.all([
+          sb.rpc('admin_stats'),
+          this.listAllOrders(_adminToken),
+          this.listAdminProducts(_adminToken),
+          this.listManualEntries(_adminToken).catch(() => []),
+        ]);
 
-      const analytics = calculateAdminAnalytics(orders, products, []);
+      if (statsError) {
+        throw toFriendlySupabaseError(statsError, 'Could not load dashboard statistics.');
+      }
+
+      const analytics = calculateAdminAnalytics(orders, products, manualEntries);
       if (statsData && typeof statsData === 'object') {
         const s = Array.isArray(statsData) ? statsData[0] : statsData;
         if (s && typeof s === 'object') {
@@ -899,8 +918,7 @@ export const supabaseAdapter = {
             grossProfit: Number.isFinite(gross) ? gross : analytics.grossProfit,
             commissionsPayable: Number.isFinite(comm) ? comm : analytics.commissionsPayable,
             netProfit: Number.isFinite(net) ? net : analytics.netProfit,
-            profitMarginPct:
-              rev > 0 ? Number(((net / rev) * 100).toFixed(1)) : analytics.profitMarginPct,
+            profitMarginPct: rev > 0 ? Number(((net / rev) * 100).toFixed(1)) : 0,
             ordersCount: Number(s.orders_count ?? s.total_orders ?? analytics.ordersCount),
             completedOrdersCount: Number(
               s.completed_orders_count ?? s.completed_orders ?? analytics.completedOrdersCount
@@ -915,19 +933,59 @@ export const supabaseAdapter = {
     },
 
     async listManualEntries(_adminToken) {
-      return [];
+      const sb = getSupabase();
+      await requireAdminUser(sb);
+      const { data, error } = await sb
+        .from('manual_entries')
+        .select('id,description,revenue,cost_of_goods,orders_count,commission,notes,entry_date,created_at')
+        .order('created_at', { ascending: false });
+      if (error) throw toFriendlySupabaseError(error, 'Could not load manual ledger entries.');
+      return (data || []).map((row) => mapDbManualEntry(row));
     },
 
-    async addManualEntry(_adminToken, _entry) {
-      throw new Error(
-        'Manual ledger entries are disabled in Supabase mode (no manual_entries table in database).'
-      );
+    async addManualEntry(_adminToken, entry) {
+      const sb = getSupabase();
+      await requireAdminUser(sb);
+      const parsed = adminManualEntrySchema.safeParse({
+        date: entry?.date || new Date().toISOString().slice(0, 10),
+        label: entry?.label ?? '',
+        revenue: entry?.revenue ?? 0,
+        costOfGoods: entry?.costOfGoods ?? 0,
+        commissionAmount: entry?.commissionAmount ?? 0,
+        ordersCount: entry?.ordersCount ?? 0,
+        notes: typeof entry?.notes === 'string' && entry.notes.trim() ? entry.notes.trim() : undefined,
+      });
+      if (!parsed.success) {
+        throw new Error(parsed.error.issues[0]?.message || 'Check manual entry fields.');
+      }
+
+      const cleanNotes = parsed.data.notes ? sanitizePlainText(parsed.data.notes, 500) : null;
+      const payload = {
+        description: sanitizePlainText(parsed.data.label, 150),
+        revenue: parsed.data.revenue,
+        cost_of_goods: parsed.data.costOfGoods,
+        orders_count: parsed.data.ordersCount,
+        commission: parsed.data.commissionAmount,
+        notes: cleanNotes || null,
+        entry_date: parsed.data.date,
+      };
+
+      const { data, error } = await sb
+        .from('manual_entries')
+        .insert(payload)
+        .select('id,description,revenue,cost_of_goods,orders_count,commission,notes,entry_date,created_at')
+        .single();
+      if (error) throw toFriendlySupabaseError(error, 'Could not save manual ledger entry.');
+      return mapDbManualEntry(data);
     },
 
-    async deleteManualEntry(_adminToken, _entryId) {
-      throw new Error(
-        'Manual ledger entries are disabled in Supabase mode (no manual_entries table in database).'
-      );
+    async deleteManualEntry(_adminToken, entryId) {
+      const sb = getSupabase();
+      await requireAdminUser(sb);
+      const id = sanitizePlainText(String(entryId || ''), 80);
+      if (!id) throw new Error('Invalid manual entry ID.');
+      const { error } = await sb.from('manual_entries').delete().eq('id', id);
+      if (error) throw toFriendlySupabaseError(error, 'Could not delete manual ledger entry.');
     },
 
     async listAllOrders(_adminToken) {
@@ -1304,10 +1362,38 @@ export const supabaseAdapter = {
       return (data || []).map((row) => mapDbPlan(row));
     },
 
-    async saveTermsPolicy(_adminToken, _doc) {
-      throw new Error(
-        'Terms & Policy edits require a store_settings table in Supabase (currently using default policy).'
-      );
+    async saveTermsPolicy(_adminToken, doc) {
+      const sb = getSupabase();
+      await requireAdminUser(sb);
+      const parsed = adminTermsSchema.safeParse({
+        effectiveLabel: doc?.effectiveLabel,
+        title: doc?.title,
+        sections: doc?.sections,
+        footerNote: doc?.footerNote ?? '',
+      });
+      if (!parsed.success) {
+        throw new Error(parsed.error.issues[0]?.message || 'Check policy fields.');
+      }
+
+      const nextDoc = {
+        effectiveLabel: sanitizePlainText(parsed.data.effectiveLabel, 120),
+        title: sanitizePlainText(parsed.data.title, 160),
+        sections: parsed.data.sections.map((sec, idx) => ({
+          id: sanitizePlainText(sec.id || `sec-${idx + 1}`, 40) || `sec-${idx + 1}`,
+          heading: sanitizePlainText(sec.heading, 160),
+          body: sanitizePlainText(sec.body, 2500),
+        })),
+        footerNote: sanitizePlainText(parsed.data.footerNote || '', 300),
+        updatedAt: new Date().toISOString(),
+      };
+
+      const { data, error } = await sb
+        .from('store_settings')
+        .upsert({ key: 'terms_policy', value: nextDoc }, { onConflict: 'key' })
+        .select('value')
+        .single();
+      if (error) throw toFriendlySupabaseError(error, 'Could not save Terms & Policy.');
+      return mapDbTermsPolicy(data?.value ?? nextDoc);
     },
   },
 

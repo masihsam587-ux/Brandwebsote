@@ -1,14 +1,17 @@
-import { SEED_CATEGORIES } from '../api/seedData';
+import { DEFAULT_TERMS_POLICY, SEED_CATEGORIES } from '../api/seedData';
 import type {
   Category,
   FeedbackMessage,
   FeedbackThread,
   InstallmentPlan,
+  ManualDashboardEntry,
   NotificationItem,
   Order,
   OrderInstallmentEntry,
   OrderStatus,
   Product,
+  TermsPolicyDocument,
+  TermsPolicySection,
   User,
 } from '../api/types';
 import { calculateCommission, slugify } from './commerce';
@@ -129,6 +132,62 @@ export function parsePlanMonths(planId?: string): number | null {
   if (!match) return null;
   const num = Number(match[1]);
   return Number.isFinite(num) && num >= 1 ? num : null;
+}
+
+export function mapDbManualEntry(row: Record<string, unknown>): ManualDashboardEntry {
+  const createdAt = String(row.created_at || new Date().toISOString());
+  const rawDate = String(row.entry_date || createdAt).slice(0, 10);
+  const cleanNotes =
+    typeof row.notes === 'string' && row.notes.trim()
+      ? sanitizePlainText(row.notes, 500)
+      : undefined;
+
+  return {
+    id: String(row.id),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : createdAt.slice(0, 10),
+    label: sanitizePlainText(String(row.description || ''), 150),
+    revenue: Math.max(0, Number(row.revenue ?? 0) || 0),
+    costOfGoods: Math.max(0, Number(row.cost_of_goods ?? 0) || 0),
+    commissionAmount: Math.max(0, Number(row.commission ?? 0) || 0),
+    ordersCount: Math.max(0, Math.floor(Number(row.orders_count ?? 0) || 0)),
+    notes: cleanNotes || undefined,
+    createdAt,
+  };
+}
+
+export function mapDbTermsPolicy(raw: unknown): TermsPolicyDocument {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...DEFAULT_TERMS_POLICY };
+  }
+  const obj = raw as Record<string, unknown>;
+  const rawSections = Array.isArray(obj.sections) ? obj.sections : [];
+  const sections: TermsPolicySection[] = rawSections
+    .map((sec, idx) => {
+      if (!sec || typeof sec !== 'object') return null;
+      const item = sec as Record<string, unknown>;
+      const heading = sanitizePlainText(String(item.heading || ''), 160);
+      const body = sanitizePlainText(String(item.body || ''), 2500);
+      if (!heading || !body) return null;
+      return {
+        id: sanitizePlainText(String(item.id || `sec-${idx + 1}`), 40) || `sec-${idx + 1}`,
+        heading,
+        body,
+      };
+    })
+    .filter((s): s is TermsPolicySection => s !== null);
+
+  return {
+    effectiveLabel:
+      sanitizePlainText(String(obj.effectiveLabel || ''), 120) ||
+      DEFAULT_TERMS_POLICY.effectiveLabel,
+    title: sanitizePlainText(String(obj.title || ''), 160) || DEFAULT_TERMS_POLICY.title,
+    sections: sections.length > 0 ? sections : DEFAULT_TERMS_POLICY.sections,
+    footerNote:
+      obj.footerNote !== undefined && obj.footerNote !== null
+        ? sanitizePlainText(String(obj.footerNote), 300)
+        : DEFAULT_TERMS_POLICY.footerNote,
+    updatedAt: String(obj.updatedAt || new Date().toISOString()),
+  };
 }
 
 export function mapDbProfile(row: Record<string, unknown>): User {

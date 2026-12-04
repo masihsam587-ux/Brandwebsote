@@ -23,6 +23,8 @@ interface ImageLightboxProps {
 }
 
 const CLOSE_ANIMATION_MS = 180;
+const NAV_ARROW_BTN_CLS =
+  'absolute top-1/2 z-20 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-xl bg-black/55 text-white hover:bg-black/80';
 
 export function ImageLightbox({
   open,
@@ -260,19 +262,10 @@ export function ImageLightbox({
     applyZoom(targetScale);
   }, [scale, applyZoom]);
 
-  // Mouse drag & double-click handlers
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || scale <= 1) return;
-    e.preventDefault();
-    dragMovedRef.current = false;
-    setIsDragging(true);
-    dragStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
-  };
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isDragging || !dragStartRef.current || scale <= 1) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
+  const updateDragPan = (clientX: number, clientY: number) => {
+    if (!dragStartRef.current) return;
+    const dx = clientX - dragStartRef.current.x;
+    const dy = clientY - dragStartRef.current.y;
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
       dragMovedRef.current = true;
     }
@@ -287,6 +280,19 @@ export function ImageLightbox({
         { width: rect.width, height: rect.height }
       )
     );
+  };
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || scale <= 1) return;
+    e.preventDefault();
+    dragMovedRef.current = false;
+    setIsDragging(true);
+    dragStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isDragging || !dragStartRef.current || scale <= 1) return;
+    updateDragPan(e.clientX, e.clientY);
   };
 
   const endMouseDrag = () => {
@@ -346,20 +352,7 @@ export function ImageLightbox({
 
     if (e.touches.length === 1 && dragStartRef.current && scale > 1) {
       e.preventDefault();
-      const t0 = e.touches[0];
-      const dx = t0.clientX - dragStartRef.current.x;
-      const dy = t0.clientY - dragStartRef.current.y;
-      const rect = stageRef.current?.getBoundingClientRect() || {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      };
-      setPan(
-        clampPanOffset(
-          { x: dragStartRef.current.panX + dx, y: dragStartRef.current.panY + dy },
-          scale,
-          { width: rect.width, height: rect.height }
-        )
-      );
+      updateDragPan(e.touches[0].clientX, e.touches[0].clientY);
     }
   };
 
@@ -466,7 +459,7 @@ export function ImageLightbox({
             }}
             aria-label="Previous image"
             data-testid="lightbox-prev"
-            className="absolute left-2 top-1/2 z-20 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-xl bg-black/55 text-white hover:bg-black/80 sm:left-4"
+            className={`${NAV_ARROW_BTN_CLS} left-2 sm:left-4`}
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -499,7 +492,7 @@ export function ImageLightbox({
             }}
             aria-label="Next image"
             data-testid="lightbox-next"
-            className="absolute right-2 top-1/2 z-20 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-xl bg-black/55 text-white hover:bg-black/80 sm:right-4"
+            className={`${NAV_ARROW_BTN_CLS} right-2 sm:right-4`}
           >
             <ChevronRight className="h-5 w-5" />
           </button>

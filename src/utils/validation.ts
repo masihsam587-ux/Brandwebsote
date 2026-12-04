@@ -130,12 +130,33 @@ export const feedbackReplySchema = z.object({
 
 export const adminManualEntrySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid YYYY-MM-DD date is required.'),
-  label: cleanText(120, 2, 'Entry description'),
-  revenue: z.coerce.number().min(0, 'Revenue cannot be negative.').max(100_000_000),
-  costOfGoods: z.coerce.number().min(0, 'Cost cannot be negative.').max(100_000_000),
-  commissionAmount: z.coerce.number().min(0).max(100_000_000),
-  ordersCount: z.coerce.number().int().min(1).max(10000),
-  notes: z.string().trim().max(240).optional(),
+  label: cleanText(150, 1, 'Batch / Sale Description'),
+  revenue: z.coerce
+    .number()
+    .finite('Revenue must be a valid number.')
+    .min(0, 'Revenue must be 0 or more.')
+    .max(100_000_000),
+  costOfGoods: z.coerce
+    .number()
+    .finite('Cost of goods must be a valid number.')
+    .min(0, 'Cost of goods must be 0 or more.')
+    .max(100_000_000),
+  commissionAmount: z.coerce
+    .number()
+    .finite('Commission must be a valid number.')
+    .min(0, 'Commission must be 0 or more.')
+    .max(100_000_000),
+  ordersCount: z.coerce
+    .number()
+    .int('Orders count must be a whole number.')
+    .min(0, 'Orders count must be 0 or more.')
+    .max(10000),
+  notes: z
+    .string()
+    .trim()
+    .max(500, 'Notes must be 500 characters or fewer.')
+    .refine((val) => !/[<>]/.test(val), 'HTML angle brackets (< >) are not permitted.')
+    .optional(),
 });
 
 export const adminProductSchema = z.object({

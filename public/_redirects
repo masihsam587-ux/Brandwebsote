@@ -1,5 +1,5 @@
-# Cinematic Arts (CA) static hosting redirects & SPA fallback (Netlify / Cloudflare Pages)
-# Add 301 product slug redirects here when renaming live URLs, or update src/services/slugRedirects.ts:
-# /product/old-product-slug  /product/new-product-slug  301
+# Cinematic Arts (CA) static hosting redirects (Netlify / Cloudflare Pages)
+# Unknown URLs return HTTP 404 with the branded 404.html page.
+# Product URLs (/product/:slug and /ur/product/:slug) are validated by netlify/edge-functions/product-guard.ts.
 
-/*  /index.html  200
+/*  /404.html  404

@@ -428,7 +428,7 @@ async function startServer() {
     if (IS_PROD) {
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://plausible.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://plausible.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://plausible.io; style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://plausible.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
       );
     }
     next();
@@ -1702,18 +1702,50 @@ async function startServer() {
       ? path.join(distDir, '_template.html')
       : path.join(distDir, 'index.html');
 
-    app.use(
-      express.static(distDir, {
-        index: false,
-        setHeaders(res, filePath) {
-          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
-            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-          } else if (filePath.endsWith('.html')) {
-            res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
-          }
-        },
-      })
-    );
+    const NO_STORE_ROUTE_PREFIXES = [
+      '/auth',
+      '/profile',
+      '/orders',
+      '/admin',
+      '/cart',
+      '/checkout',
+      '/order-confirmed',
+      '/status',
+      '/ur/auth',
+      '/ur/profile',
+      '/ur/orders',
+      '/ur/admin',
+      '/ur/cart',
+      '/ur/checkout',
+      '/ur/order-confirmed',
+      '/ur/status',
+    ];
+    const isPrivateNoStorePath = (reqPath: string) =>
+      NO_STORE_ROUTE_PREFIXES.some(
+        (prefix) => reqPath === prefix || reqPath.startsWith(`${prefix}/`)
+      );
+
+    const staticMiddleware = express.static(distDir, {
+      index: false,
+      redirect: false,
+      setHeaders(res, filePath) {
+        if (
+          filePath.includes(`${path.sep}assets${path.sep}`) ||
+          filePath.includes(`${path.sep}fonts${path.sep}`)
+        ) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (filePath.endsWith('.html')) {
+          res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+        }
+      },
+    });
+    app.use((req, res, next) => {
+      if (!path.extname(req.path)) {
+        next();
+        return;
+      }
+      staticMiddleware(req, res, next);
+    });
 
     app.get('/{*splat}', async (req, res) => {
       if (fs.existsSync(ssrBundlePath) && fs.existsSync(templatePath)) {
@@ -1735,7 +1767,12 @@ async function startServer() {
           if (rendered.seoConfig.noIndex) {
             res.setHeader('X-Robots-Tag', 'noindex, nofollow');
           }
-          res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+          res.setHeader(
+            'Cache-Control',
+            isPrivateNoStorePath(req.path) || rendered.statusCode === 404
+              ? 'no-store'
+              : 'public, max-age=60, must-revalidate'
+          );
           const template = fs.readFileSync(templatePath, 'utf8');
           const finalHtml = injectSsrIntoTemplate(template, {
             lang: rendered.lang,
@@ -1756,7 +1793,12 @@ async function startServer() {
         ? path.resolve(distDir, cleanSub, 'index.html')
         : path.resolve(distDir, 'index.html');
       if (staticCandidate.startsWith(distDir) && fs.existsSync(staticCandidate)) {
-        res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+        if (isPrivateNoStorePath(req.path)) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+          res.setHeader('Cache-Control', 'no-store');
+        } else {
+          res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+        }
         res.sendFile(staticCandidate);
         return;
       }

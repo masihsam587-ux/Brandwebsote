@@ -5,15 +5,17 @@ import {
   deriveItemIdempotencyKey,
   mapDbCategory,
   mapDbFeedbackThread,
+  mapDbManualEntry,
   mapDbNotification,
   mapDbOrder,
   mapDbPlan,
   mapDbProduct,
   mapDbProfile,
+  mapDbTermsPolicy,
   parsePlanMonths,
   toFriendlySupabaseError,
 } from './supabaseMapping';
-import { urlSlugSchema } from './validation';
+import { adminManualEntrySchema, urlSlugSchema } from './validation';
 
 test('buildProductSlug produces urlSlugSchema-compliant slugs', () => {
   const slug = buildProductSlug("Women's 3-Piece --- Unstitched!!", 'a1b2c3d4-e5f6-7890-1234-567890abcdef');
@@ -178,4 +180,105 @@ test('deriveItemIdempotencyKey and toFriendlySupabaseError handle edge cases', (
   assert.equal(deriveItemIdempotencyKey('bag-1', 1, 2), 'bag-1-2');
   assert.match(toFriendlySupabaseError(new Error('Invalid login credentials'), 'fail').message, /Incorrect email or password/);
   assert.match(toFriendlySupabaseError(new Error('permission denied for function check_referral'), 'fail').message, /permission/i);
+});
+
+test('mapDbManualEntry maps manual_entries columns to ManualDashboardEntry', () => {
+  const mapped = mapDbManualEntry({
+    id: 'man-uuid-1',
+    description: 'Walk-in Bazar Sale',
+    revenue: 25000,
+    cost_of_goods: 14000,
+    orders_count: 3,
+    commission: 500,
+    notes: 'Cash drawer batch',
+    entry_date: '2026-12-01',
+    created_at: '2026-12-01T14:00:00Z',
+  });
+  assert.equal(mapped.id, 'man-uuid-1');
+  assert.equal(mapped.label, 'Walk-in Bazar Sale');
+  assert.equal(mapped.revenue, 25000);
+  assert.equal(mapped.costOfGoods, 14000);
+  assert.equal(mapped.ordersCount, 3);
+  assert.equal(mapped.commissionAmount, 500);
+  assert.equal(mapped.notes, 'Cash drawer batch');
+  assert.equal(mapped.date, '2026-12-01');
+  assert.equal(mapped.createdAt, '2026-12-01T14:00:00Z');
+});
+
+test('mapDbTermsPolicy normalizes store_settings jsonb and falls back safely', () => {
+  const fallback = mapDbTermsPolicy(null);
+  assert.ok(fallback.sections.length > 0);
+  assert.ok(fallback.title.length > 0);
+
+  const custom = mapDbTermsPolicy({
+    effectiveLabel: 'Peshawar · Dec 2026',
+    title: 'Updated Terms',
+    sections: [{ id: 'sec-1', heading: 'Installments', body: 'Valid seller referral required.' }],
+    footerNote: 'Thank you.',
+    updatedAt: '2026-12-01T10:00:00Z',
+  });
+  assert.equal(custom.effectiveLabel, 'Peshawar · Dec 2026');
+  assert.equal(custom.title, 'Updated Terms');
+  assert.equal(custom.sections.length, 1);
+  assert.equal(custom.sections[0].heading, 'Installments');
+  assert.equal(custom.footerNote, 'Thank you.');
+});
+
+test('adminManualEntrySchema validates 0+ numbers, 1-150 description, and <=500 notes', () => {
+  const validZeroOrders = adminManualEntrySchema.safeParse({
+    date: '2026-12-01',
+    label: 'A',
+    revenue: 0,
+    costOfGoods: 0,
+    commissionAmount: 0,
+    ordersCount: 0,
+    notes: 'x'.repeat(500),
+  });
+  assert.equal(validZeroOrders.success, true);
+
+  assert.equal(
+    adminManualEntrySchema.safeParse({
+      date: '2026-12-01',
+      label: '',
+      revenue: 0,
+      costOfGoods: 0,
+      commissionAmount: 0,
+      ordersCount: 0,
+    }).success,
+    false
+  );
+  assert.equal(
+    adminManualEntrySchema.safeParse({
+      date: '2026-12-01',
+      label: 'x'.repeat(151),
+      revenue: 0,
+      costOfGoods: 0,
+      commissionAmount: 0,
+      ordersCount: 0,
+    }).success,
+    false
+  );
+  assert.equal(
+    adminManualEntrySchema.safeParse({
+      date: '2026-12-01',
+      label: 'Valid batch',
+      revenue: -1,
+      costOfGoods: 0,
+      commissionAmount: 0,
+      ordersCount: 0,
+    }).success,
+    false
+  );
+  assert.equal(
+    adminManualEntrySchema.safeParse({
+      date: '2026-12-01',
+      label: 'Valid batch',
+      revenue: 100,
+      costOfGoods: 50,
+      commissionAmount: 0,
+      ordersCount: 1,
+      notes: 'n'.repeat(501),
+    }).success,
+    false
+  );
 });

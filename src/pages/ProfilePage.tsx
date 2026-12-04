@@ -40,6 +40,8 @@ import { RouteGuard } from '../components/RouteGuard';
 import { SeoHead } from '../components/SeoHead';
 
 type ProfileTab = 'account' | 'notifications' | 'seller';
+const PROFILE_INPUT_CLS =
+  'mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm';
 
 export function ProfilePage() {
   const { user, unreadNotifications, refreshUnreadCount, setUser, logout } = useAuth();
@@ -347,52 +349,37 @@ export function ProfilePage() {
                 role="tablist"
                 className="mt-6 flex flex-wrap gap-1.5 rounded-xl bg-[var(--ca-surface-subtle)] p-1.5"
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'account'}
-                  onClick={() => setTab('account')}
-                  className={`btn-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                    tab === 'account'
-                      ? 'bg-[var(--ca-surface-solid)] text-[var(--ca-text)] shadow-sm'
-                      : 'text-[var(--ca-text-muted)]'
-                  }`}
-                >
-                  <UserIcon className="h-3.5 w-3.5" />
-                  Account Info
-                </button>
-
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'notifications'}
-                  onClick={() => setTab('notifications')}
-                  className={`btn-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                    tab === 'notifications'
-                      ? 'bg-[var(--ca-surface-solid)] text-[var(--ca-text)] shadow-sm'
-                      : 'text-[var(--ca-text-muted)]'
-                  }`}
-                >
-                  <Bell className="h-3.5 w-3.5" />
-                  Notifications &amp; Support {unreadNotifications > 0 ? `(${unreadNotifications})` : ''}
-                </button>
-
-                {user.role === 'seller' && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'seller'}
-                    onClick={() => setTab('seller')}
-                    className={`btn-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                      tab === 'seller'
-                        ? 'bg-[var(--ca-surface-solid)] text-[var(--ca-text)] shadow-sm'
-                        : 'text-[var(--ca-text-muted)]'
-                    }`}
-                  >
-                    <Award className="h-3.5 w-3.5" />
-                    Seller Dashboard
-                  </button>
-                )}
+                {[
+                  { id: 'account' as const, label: 'Account Info', icon: UserIcon, show: true },
+                  {
+                    id: 'notifications' as const,
+                    label: `Notifications & Support${unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}`,
+                    icon: Bell,
+                    show: true,
+                  },
+                  { id: 'seller' as const, label: 'Seller Dashboard', icon: Award, show: user.role === 'seller' },
+                ]
+                  .filter((item) => item.show)
+                  .map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === item.id}
+                        onClick={() => setTab(item.id)}
+                        className={`btn-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                          tab === item.id
+                            ? 'bg-[var(--ca-surface-solid)] text-[var(--ca-text)] shadow-sm'
+                            : 'text-[var(--ca-text-muted)]'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {item.label}
+                      </button>
+                    );
+                  })}
               </div>
 
               {/* TAB 1: ACCOUNT */}
@@ -405,96 +392,32 @@ export function ProfilePage() {
                   >
                     <h2 className="font-display text-2xl font-semibold">Edit Delivery Details</h2>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                          Full Name
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={80}
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                        />
-                        {profileErrors.name && (
-                          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{profileErrors.name}</p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                          Phone
-                        </label>
-                        <input
-                          type="tel"
-                          maxLength={24}
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                        />
-                        {profileErrors.phone && (
-                          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{profileErrors.phone}</p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                          WhatsApp
-                        </label>
-                        <input
-                          type="tel"
-                          maxLength={24}
-                          value={whatsapp}
-                          onChange={(e) => setWhatsapp(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                        />
-                        {profileErrors.whatsapp && (
-                          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{profileErrors.whatsapp}</p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                          City
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={60}
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                        />
-                        {profileErrors.city && (
-                          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{profileErrors.city}</p>
-                        )}
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                          Street Address
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={200}
-                          value={address}
-                          onChange={(e) => setAddress(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                        />
-                        {profileErrors.address && (
-                          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{profileErrors.address}</p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                          Postal Code
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={12}
-                          value={postalCode}
-                          onChange={(e) => setPostalCode(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                        />
-                        {profileErrors.postalCode && (
-                          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{profileErrors.postalCode}</p>
-                        )}
-                      </div>
+                      {[
+                        { key: 'name', label: 'Full Name', type: 'text', maxLength: 80, value: name, onChange: setName },
+                        { key: 'phone', label: 'Phone', type: 'tel', maxLength: 24, value: phone, onChange: setPhone },
+                        { key: 'whatsapp', label: 'WhatsApp', type: 'tel', maxLength: 24, value: whatsapp, onChange: setWhatsapp },
+                        { key: 'city', label: 'City', type: 'text', maxLength: 60, value: city, onChange: setCity },
+                        { key: 'address', label: 'Street Address', type: 'text', maxLength: 200, value: address, onChange: setAddress, span2: true },
+                        { key: 'postalCode', label: 'Postal Code', type: 'text', maxLength: 12, value: postalCode, onChange: setPostalCode },
+                      ].map((field) => (
+                        <div key={field.key} className={field.span2 ? 'sm:col-span-2' : undefined}>
+                          <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
+                            {field.label}
+                          </label>
+                          <input
+                            type={field.type}
+                            maxLength={field.maxLength}
+                            value={field.value}
+                            onChange={(e) => field.onChange(e.target.value)}
+                            className={PROFILE_INPUT_CLS}
+                          />
+                          {profileErrors[field.key] && (
+                            <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                              {profileErrors[field.key]}
+                            </p>
+                          )}
+                        </div>
+                      ))}
                     </div>
                     <CAProcessButton
                       type="submit"

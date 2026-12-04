@@ -21,6 +21,8 @@ import { TurnstileField } from '../components/TurnstileField';
 import { SeoHead } from '../components/SeoHead';
 
 const STATUS_STEPS: OrderStatus[] = ['pending', 'proceeding', 'complete'];
+const BAG_INPUT_CLS =
+  'w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm';
 
 export function OrdersPage() {
   const { items, subtotal, updateQuantity, removeItem, clearCart } = useCart();
@@ -328,83 +330,30 @@ export function OrdersPage() {
                       {bagSubmitError}
                     </div>
                   )}
-                  <div>
-                    <input
-                      required
-                      maxLength={80}
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Full Name"
-                      className="w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                    />
-                    {fieldErrors.fullName && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.fullName}</p>
-                    )}
-                  </div>
-                  <div>
-                    <input
-                      required
-                      maxLength={24}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="Mobile Number (0335...)"
-                      className="w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                    />
-                    {fieldErrors.phone && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.phone}</p>
-                    )}
-                  </div>
-                  <div>
-                    <input
-                      maxLength={24}
-                      value={whatsapp}
-                      onChange={(e) => setWhatsapp(e.target.value)}
-                      placeholder="WhatsApp Number"
-                      className="w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                    />
-                    {fieldErrors.whatsapp && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.whatsapp}</p>
-                    )}
-                  </div>
-                  <div>
-                    <input
-                      required
-                      maxLength={12}
-                      value={postalCode}
-                      onChange={(e) => setPostalCode(e.target.value)}
-                      placeholder="Postal Code"
-                      className="w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                    />
-                    {fieldErrors.postalCode && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.postalCode}</p>
-                    )}
-                  </div>
-                  <div className="sm:col-span-2">
-                    <input
-                      required
-                      maxLength={200}
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder="Full Address"
-                      className="w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                    />
-                    {fieldErrors.address && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.address}</p>
-                    )}
-                  </div>
-                  <div>
-                    <input
-                      required
-                      maxLength={60}
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="City"
-                      className="w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm"
-                    />
-                    {fieldErrors.city && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{fieldErrors.city}</p>
-                    )}
-                  </div>
+                  {[
+                    { key: 'fullName', required: true, maxLength: 80, value: fullName, onChange: setFullName, placeholder: 'Full Name' },
+                    { key: 'phone', required: true, maxLength: 24, value: phone, onChange: setPhone, placeholder: 'Mobile Number (0335...)' },
+                    { key: 'whatsapp', required: false, maxLength: 24, value: whatsapp, onChange: setWhatsapp, placeholder: 'WhatsApp Number' },
+                    { key: 'postalCode', required: true, maxLength: 12, value: postalCode, onChange: setPostalCode, placeholder: 'Postal Code' },
+                    { key: 'address', required: true, maxLength: 200, value: address, onChange: setAddress, placeholder: 'Full Address', span2: true },
+                    { key: 'city', required: true, maxLength: 60, value: city, onChange: setCity, placeholder: 'City' },
+                  ].map((field) => (
+                    <div key={field.key} className={field.span2 ? 'sm:col-span-2' : undefined}>
+                      <input
+                        required={field.required}
+                        maxLength={field.maxLength}
+                        value={field.value}
+                        onChange={(e) => field.onChange(e.target.value)}
+                        placeholder={field.placeholder}
+                        className={BAG_INPUT_CLS}
+                      />
+                      {fieldErrors[field.key] && (
+                        <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                          {fieldErrors[field.key]}
+                        </p>
+                      )}
+                    </div>
+                  ))}
                   <div>
                     <input
                       maxLength={20}

@@ -11,13 +11,16 @@
     "preview": "vite preview",
     "clean": "rm -rf dist dist-ssr server.js",
     "lint": "tsc --noEmit",
-    "lint:security": "eslint src server.ts",
-    "test:unit": "tsx --test src/services/*.test.ts src/utils/*.test.ts",
+    "lint:security": "eslint src server.ts netlify/edge-functions",
+    "test:unit": "tsx --test src/services/*.test.ts src/utils/*.test.ts netlify/edge-functions/*.test.ts",
     "test:e2e": "playwright test",
     "loadtest": "k6 run load-tests/k6-plan.js"
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource/noto-nastaliq-urdu": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@sentry/react": "11.18.0",
     "@supabase/supabase-js": "2.119.2",
     "@tailwindcss/vite": "4.3.5",

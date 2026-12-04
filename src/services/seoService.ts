@@ -21,6 +21,44 @@ const DEFAULT_OG_IMAGE_HEIGHT = 630;
 const DEFAULT_OG_IMAGE_ALT =
   'Cinematic Arts (CA) — Peshawar Clothing & PKR Installments';
 
+function cleanBaseOrigin(origin?: string): string {
+  return (origin || '').replace(/\/+$/, '') || STORE_CONFIG.siteUrl;
+}
+
+function buildPostalAddressJsonLd() {
+  return {
+    '@type': 'PostalAddress',
+    streetAddress: STORE_CONFIG.address.streetAddress,
+    addressLocality: STORE_CONFIG.address.locality,
+    addressRegion: STORE_CONFIG.address.region,
+    postalCode: STORE_CONFIG.address.postalCode,
+    addressCountry: STORE_CONFIG.address.countryCode,
+  };
+}
+
+function buildNoIndexSeo(
+  title: string,
+  description: string,
+  canonicalPath: string,
+  locale: Locale
+): SeoHeadConfig {
+  return {
+    title: normalizeMetaTitle(title),
+    description: normalizeMetaDescription(description),
+    canonicalPath,
+    type: 'website',
+    noIndex: true,
+    locale,
+  };
+}
+
+function getRouteAlternates(canonicalPath: string) {
+  const qIdx = canonicalPath.indexOf('?');
+  const pathOnly = qIdx === -1 ? canonicalPath : canonicalPath.slice(0, qIdx);
+  const query = qIdx === -1 ? '' : canonicalPath.slice(qIdx);
+  return getAlternateLocalePaths(pathOnly, query);
+}
+
 export interface ProductSeoMeta {
   priceAmount: number;
   priceCurrency?: string;
@@ -195,7 +233,7 @@ export function deriveProductSku(product: Pick<Product, 'id' | 'slug'>): string 
 }
 
 export function buildOrganizationJsonLd(origin: string): Record<string, unknown> {
-  const cleanOrigin = origin.replace(/\/+$/, '') || STORE_CONFIG.siteUrl;
+  const cleanOrigin = cleanBaseOrigin(origin);
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -205,14 +243,7 @@ export function buildOrganizationJsonLd(origin: string): Record<string, unknown>
     logo: resolveAbsoluteImageUrl(DEFAULT_OG_IMAGE_PATH, cleanOrigin),
     email: STORE_CONFIG.email,
     telephone: STORE_CONFIG.phoneE164,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: STORE_CONFIG.address.streetAddress,
-      addressLocality: STORE_CONFIG.address.locality,
-      addressRegion: STORE_CONFIG.address.region,
-      postalCode: STORE_CONFIG.address.postalCode,
-      addressCountry: STORE_CONFIG.address.countryCode,
-    },
+    address: buildPostalAddressJsonLd(),
     contactPoint: [
       {
         '@type': 'ContactPoint',
@@ -228,7 +259,7 @@ export function buildOrganizationJsonLd(origin: string): Record<string, unknown>
 }
 
 export function buildWebSiteJsonLd(origin: string, locale: Locale = 'en'): Record<string, unknown> {
-  const cleanOrigin = origin.replace(/\/+$/, '') || STORE_CONFIG.siteUrl;
+  const cleanOrigin = cleanBaseOrigin(origin);
   const shopTarget = localizePath('/shop', locale);
   return {
     '@context': 'https://schema.org',
@@ -245,7 +276,7 @@ export function buildWebSiteJsonLd(origin: string, locale: Locale = 'en'): Recor
 }
 
 export function buildLocalBusinessJsonLd(origin: string): Record<string, unknown> {
-  const cleanOrigin = origin.replace(/\/+$/, '') || STORE_CONFIG.siteUrl;
+  const cleanOrigin = cleanBaseOrigin(origin);
   return {
     '@context': 'https://schema.org',
     '@type': ['ClothingStore', 'LocalBusiness'],
@@ -258,14 +289,7 @@ export function buildLocalBusinessJsonLd(origin: string): Record<string, unknown
     currenciesAccepted: STORE_CONFIG.currency,
     paymentAccepted: 'Cash on Delivery, PKR Monthly Installments',
     hasMap: STORE_CONFIG.mapUrl,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: STORE_CONFIG.address.streetAddress,
-      addressLocality: STORE_CONFIG.address.locality,
-      addressRegion: STORE_CONFIG.address.region,
-      postalCode: STORE_CONFIG.address.postalCode,
-      addressCountry: STORE_CONFIG.address.countryCode,
-    },
+    address: buildPostalAddressJsonLd(),
     openingHoursSpecification: [
       {
         '@type': 'OpeningHoursSpecification',
@@ -281,7 +305,7 @@ export function buildBreadcrumbJsonLd(
   items: BreadcrumbItem[],
   origin: string
 ): Record<string, unknown> {
-  const cleanOrigin = origin.replace(/\/+$/, '') || STORE_CONFIG.siteUrl;
+  const cleanOrigin = cleanBaseOrigin(origin);
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -714,84 +738,48 @@ export function getRouteSeoConfig(
     basePath === '/checkout' ||
     basePath === '/order-confirmed'
   ) {
-    return {
-      title: normalizeMetaTitle(
-        basePath === '/order-confirmed'
-          ? `Order Confirmed — ${STORE_CONFIG.shortName}`
-          : `Bag & My Orders — ${STORE_CONFIG.shortName}`
-      ),
-      description: normalizeMetaDescription(
-        basePath === '/order-confirmed'
-          ? 'Your Cinematic Arts order confirmation and reference ID.'
-          : 'Manage your shopping bag, track live order status, and inspect monthly PKR installment schedules.'
-      ),
-      canonicalPath: basePath,
-      type: 'website',
-      noIndex: true,
-      locale,
-    };
+    return buildNoIndexSeo(
+      basePath === '/order-confirmed'
+        ? `Order Confirmed — ${STORE_CONFIG.shortName}`
+        : `Bag & My Orders — ${STORE_CONFIG.shortName}`,
+      basePath === '/order-confirmed'
+        ? 'Your Cinematic Arts order confirmation and reference ID.'
+        : 'Manage your shopping bag, track live order status, and inspect monthly PKR installment schedules.',
+      basePath,
+      locale
+    );
   }
 
-  if (basePath === '/profile') {
-    return {
-      title: normalizeMetaTitle(`Profile & Seller Dashboard — ${STORE_CONFIG.shortName}`),
-      description: normalizeMetaDescription(
-        'Manage your Cinematic Arts profile, notifications, referral seller earnings, and support messages.'
-      ),
-      canonicalPath: '/profile',
-      type: 'website',
-      noIndex: true,
-      locale,
-    };
-  }
-
-  if (basePath === '/auth') {
-    return {
-      title: normalizeMetaTitle(`Sign In or Join — ${STORE_CONFIG.shortName}`),
-      description: normalizeMetaDescription(
-        'Sign in to track orders or register as a Cinematic Arts Customer or Verified Seller.'
-      ),
-      canonicalPath: '/auth',
-      type: 'website',
-      noIndex: true,
-      locale,
-    };
-  }
-
-  if (basePath === '/admin') {
-    return {
-      title: normalizeMetaTitle(`Admin Portal — ${STORE_CONFIG.shortName}`),
-      description: normalizeMetaDescription(
-        'Administration console for Cinematic Arts orders, catalog, analytics, and installment plans.'
-      ),
-      canonicalPath: '/admin',
-      type: 'website',
-      noIndex: true,
-      locale,
-    };
-  }
-
-  if (basePath === '/status') {
-    return {
-      title: normalizeMetaTitle(`Status — ${STORE_CONFIG.shortName}`),
-      description: normalizeMetaDescription(
-        'Backend mode and Supabase connectivity diagnostics.'
-      ),
-      canonicalPath: '/status',
-      type: 'website',
-      noIndex: true,
-      locale,
-    };
-  }
-
-  return {
-    title: normalizeMetaTitle(`404 Page Not Found — ${STORE_CONFIG.shortName}`),
-    description: normalizeMetaDescription(`The requested page could not be found on ${SITE_NAME}.`),
-    canonicalPath: pathname || '/404',
-    type: 'website',
-    noIndex: true,
-    locale,
+  const staticNoIndexMap: Record<string, { title: string; description: string }> = {
+    '/profile': {
+      title: `Profile & Seller Dashboard — ${STORE_CONFIG.shortName}`,
+      description: 'Manage your Cinematic Arts profile, notifications, referral seller earnings, and support messages.',
+    },
+    '/auth': {
+      title: `Sign In or Join — ${STORE_CONFIG.shortName}`,
+      description: 'Sign in to track orders or register as a Cinematic Arts Customer or Verified Seller.',
+    },
+    '/admin': {
+      title: `Admin Portal — ${STORE_CONFIG.shortName}`,
+      description: 'Administration console for Cinematic Arts orders, catalog, analytics, and installment plans.',
+    },
+    '/status': {
+      title: `Status — ${STORE_CONFIG.shortName}`,
+      description: 'Backend mode and Supabase connectivity diagnostics.',
+    },
   };
+
+  if (staticNoIndexMap[basePath]) {
+    const entry = staticNoIndexMap[basePath];
+    return buildNoIndexSeo(entry.title, entry.description, basePath, locale);
+  }
+
+  return buildNoIndexSeo(
+    `404 Page Not Found — ${STORE_CONFIG.shortName}`,
+    `The requested page could not be found on ${SITE_NAME}.`,
+    pathname || '/404',
+    locale
+  );
 }
 
 function upsertMetaTag(
@@ -839,10 +827,7 @@ function syncHreflangLinks(
   );
   if (noIndex) return;
 
-  const qIdx = canonicalPath.indexOf('?');
-  const pathOnly = qIdx === -1 ? canonicalPath : canonicalPath.slice(0, qIdx);
-  const query = qIdx === -1 ? '' : canonicalPath.slice(qIdx);
-  const alternates = getAlternateLocalePaths(pathOnly, query);
+  const alternates = getRouteAlternates(canonicalPath);
 
   const pairs: Array<{ hreflang: string; path: string }> = [
     { hreflang: 'en', path: alternates.en },
@@ -893,6 +878,25 @@ function resolveSeoImageMeta(
   return { imageUrl, imageAlt, imageWidth, imageHeight };
 }
 
+function prepareSeoRenderData(
+  config: SeoHeadConfig,
+  runtimeOrigin?: string,
+  runtimeHref?: string
+) {
+  const locale = config.locale || getLocaleFromPath(config.canonicalPath || '/');
+  const title = normalizeMetaTitle(config.title, MAX_TITLE_LENGTH);
+  const description = normalizeMetaDescription(
+    config.description,
+    locale === 'ur' ? DEFAULT_HOME_DESCRIPTION_UR : DEFAULT_HOME_DESCRIPTION_EN,
+    MAX_DESCRIPTION_LENGTH
+  );
+  const canonicalUrl = resolveCanonicalUrl(config.canonicalPath, runtimeOrigin, runtimeHref);
+  const imageMeta = resolveSeoImageMeta(config, title, runtimeOrigin);
+  const ogType = config.type ?? 'website';
+  const robotsValue = config.noIndex ? 'noindex,nofollow' : 'index,follow';
+  return { locale, title, description, canonicalUrl, imageMeta, ogType, robotsValue };
+}
+
 export function updateDocumentHead(
   config: SeoHeadConfig,
   doc: HeadDocumentLike | undefined = typeof document !== 'undefined'
@@ -901,21 +905,15 @@ export function updateDocumentHead(
   runtimeOrigin?: string,
   runtimeHref?: string
 ): SeoHeadConfig {
-  const locale = config.locale || getLocaleFromPath(config.canonicalPath || '/');
-  const normalizedTitle = normalizeMetaTitle(config.title, MAX_TITLE_LENGTH);
-  const normalizedDescription = normalizeMetaDescription(
-    config.description,
-    locale === 'ur' ? DEFAULT_HOME_DESCRIPTION_UR : DEFAULT_HOME_DESCRIPTION_EN,
-    MAX_DESCRIPTION_LENGTH
-  );
-  const canonicalUrl = resolveCanonicalUrl(config.canonicalPath, runtimeOrigin, runtimeHref);
-  const { imageUrl, imageAlt, imageWidth, imageHeight } = resolveSeoImageMeta(
-    config,
-    normalizedTitle,
-    runtimeOrigin
-  );
-  const ogType = config.type ?? 'website';
-  const robotsValue = config.noIndex ? 'noindex,nofollow' : 'index,follow';
+  const {
+    locale,
+    title: normalizedTitle,
+    description: normalizedDescription,
+    canonicalUrl,
+    imageMeta: { imageUrl, imageAlt, imageWidth, imageHeight },
+    ogType,
+    robotsValue,
+  } = prepareSeoRenderData(config, runtimeOrigin, runtimeHref);
 
   const normalizedConfig: SeoHeadConfig = {
     ...config,
@@ -1053,22 +1051,16 @@ function escapeHtmlText(val: string): string {
 }
 
 export function renderHeadTagsHtml(config: SeoHeadConfig, runtimeOrigin?: string): string {
-  const origin = (runtimeOrigin || STORE_CONFIG.siteUrl).replace(/\/+$/, '');
-  const locale = config.locale || getLocaleFromPath(config.canonicalPath || '/');
-  const title = normalizeMetaTitle(config.title, MAX_TITLE_LENGTH);
-  const description = normalizeMetaDescription(
-    config.description,
-    locale === 'ur' ? DEFAULT_HOME_DESCRIPTION_UR : DEFAULT_HOME_DESCRIPTION_EN,
-    MAX_DESCRIPTION_LENGTH
-  );
-  const canonicalUrl = resolveCanonicalUrl(config.canonicalPath, origin);
-  const { imageUrl, imageAlt, imageWidth, imageHeight } = resolveSeoImageMeta(
-    config,
+  const origin = cleanBaseOrigin(runtimeOrigin);
+  const {
+    locale,
     title,
-    origin
-  );
-  const ogType = config.type ?? 'website';
-  const robotsValue = config.noIndex ? 'noindex,nofollow' : 'index,follow';
+    description,
+    canonicalUrl,
+    imageMeta: { imageUrl, imageAlt, imageWidth, imageHeight },
+    ogType,
+    robotsValue,
+  } = prepareSeoRenderData(config, origin);
 
   const lines: string[] = [
     `<title>${escapeHtmlText(title)}</title>`,
@@ -1089,11 +1081,7 @@ export function renderHeadTagsHtml(config: SeoHeadConfig, runtimeOrigin?: string
   }
 
   if (!config.noIndex) {
-    const rawPath = config.canonicalPath || '/';
-    const qIdx = rawPath.indexOf('?');
-    const pathOnly = qIdx === -1 ? rawPath : rawPath.slice(0, qIdx);
-    const query = qIdx === -1 ? '' : rawPath.slice(qIdx);
-    const alternates = getAlternateLocalePaths(pathOnly, query);
+    const alternates = getRouteAlternates(config.canonicalPath || '/');
     lines.push(
       `<link rel="alternate" hreflang="en" href="${escapeHtmlAttr(resolveCanonicalUrl(alternates.en, origin))}" />`,
       `<link rel="alternate" hreflang="ur" href="${escapeHtmlAttr(resolveCanonicalUrl(alternates.ur, origin))}" />`,
@@ -1156,7 +1144,7 @@ export function renderHeadTagsHtml(config: SeoHeadConfig, runtimeOrigin?: string
 
   if (locale === 'ur') {
     lines.push(
-      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap" />'
+      '<link rel="preload" as="font" type="font/woff2" href="/fonts/noto-nastaliq-urdu-arabic-400-normal.woff2" crossorigin />'
     );
   }
 

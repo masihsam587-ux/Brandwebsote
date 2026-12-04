@@ -332,7 +332,8 @@ test('renderHeadTagsHtml outputs valid meta, hreflang, Urdu font, and noindex on
     'https://cinematicarts.pk'
   );
   assert.ok(urFaqHtml.includes('hreflang="ur"'));
-  assert.ok(urFaqHtml.includes('Noto+Nastaliq+Urdu'));
+  assert.ok(urFaqHtml.includes('/fonts/noto-nastaliq-urdu-arabic-400-normal.woff2'));
+  assert.ok(!urFaqHtml.includes('fonts.googleapis.com'));
   assert.ok(urFaqHtml.includes('FAQPage'));
 
   const notFoundHtml = renderHeadTagsHtml(
@@ -361,7 +362,7 @@ test('buildSitemapXml includes EN/UR public routes and excludes private routes',
   assert.ok(!xml.includes('/checkout</loc>'));
 });
 
-test('generateRobotsTxt supports AI crawler toggle and allows Googlebot/Bingbot', () => {
+test('generateRobotsTxt supports AI crawler toggle, allows Googlebot/Bingbot, and omits private paths', () => {
   const allowed = generateRobotsTxt({
     aiCrawlersAllow: true,
     origin: 'https://cinematicarts.pk',
@@ -369,9 +370,21 @@ test('generateRobotsTxt supports AI crawler toggle and allows Googlebot/Bingbot'
   assert.ok(allowed.includes('User-agent: Googlebot'));
   assert.ok(allowed.includes('User-agent: Bingbot'));
   assert.ok(allowed.includes('User-agent: GPTBot\nAllow: /'));
-  assert.ok(allowed.includes('Disallow: /admin'));
-  assert.ok(allowed.includes('Disallow: /checkout'));
+  assert.ok(!allowed.includes('/admin'));
+  assert.ok(!allowed.includes('/auth'));
+  assert.ok(!allowed.includes('/profile'));
+  assert.ok(!allowed.includes('/orders'));
+  assert.ok(!allowed.includes('/cart'));
+  assert.ok(!allowed.includes('/checkout'));
+  assert.ok(!allowed.includes('/status'));
+  assert.ok(!allowed.includes('/api/'));
   assert.ok(allowed.includes('Sitemap: https://cinematicarts.pk/sitemap.xml'));
+
+  const statusMeta = renderHeadTagsHtml(
+    getRouteSeoConfig('/status', '', 'https://cinematicarts.pk'),
+    'https://cinematicarts.pk'
+  );
+  assert.ok(statusMeta.includes('<meta name="robots" content="noindex,nofollow" />'));
 
   const blocked = generateRobotsTxt({
     aiCrawlersAllow: false,

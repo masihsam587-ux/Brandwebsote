@@ -77,7 +77,20 @@ export async function runPrerender(options?: {
 
   const allPublicBasePaths = [...basePublicPaths, ...categoryPaths, ...productPaths];
   const urduPaths = allPublicBasePaths.map((p) => (p === '/' ? '/ur' : `/ur${p}`));
-  const privateShellPaths = ['/orders', '/cart', '/checkout', '/profile', '/auth', '/admin'];
+  const privateBasePaths = [
+    '/orders',
+    '/cart',
+    '/checkout',
+    '/order-confirmed',
+    '/profile',
+    '/auth',
+    '/admin',
+    '/status',
+  ];
+  const privateShellPaths = [
+    ...privateBasePaths,
+    ...privateBasePaths.map((p) => `/ur${p}`),
+  ];
 
   const routesToPrerender = [...allPublicBasePaths, ...urduPaths, ...privateShellPaths];
 

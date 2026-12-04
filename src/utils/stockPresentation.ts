@@ -34,3 +34,9 @@ export function getStockPresentation(
     badgeClass: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
   };
 }
+
+export function getMaxOrderQuantity(stockStatus: { remainingUnits?: number }): number {
+  return typeof stockStatus.remainingUnits !== 'number'
+    ? 20
+    : Math.max(1, Math.min(20, stockStatus.remainingUnits));
+}

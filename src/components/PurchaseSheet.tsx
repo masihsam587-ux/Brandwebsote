@@ -13,7 +13,7 @@ import {
   deriveProductStockStatus,
   formatPKR,
 } from '../utils/commerce';
-import { getStockPresentation } from '../utils/stockPresentation';
+import { getMaxOrderQuantity, getStockPresentation } from '../utils/stockPresentation';
 import { saveOrderReceipt } from '../services/orderReceipts';
 import { normalizeAppError } from '../services/errorHandling';
 import { canTriggerAction, createIdempotencyKey, sanitizePlainText } from '../utils/security';
@@ -21,6 +21,10 @@ import { checkoutSchema, extractZodFieldErrors } from '../utils/validation';
 import { ResilientImage } from './ProductCard';
 import { CALoadingOverlay, CAProcessButton } from './CALoader';
 import { TurnstileField } from './TurnstileField';
+
+const SHEET_INPUT_CLS =
+  'mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm text-[var(--ca-text)] focus:border-[var(--ca-accent)] focus:outline-none';
+const FIELD_ERROR_CLS = 'mt-1 text-xs text-red-600 dark:text-red-400';
 
 export function PurchaseSheet() {
   const { checkoutModalProduct, closeBuySheet, addItem } = useCart();
@@ -64,10 +68,7 @@ export function PurchaseSheet() {
     if (!checkoutModalProduct) return;
     const prod = checkoutModalProduct.product;
     const stock = deriveProductStockStatus(prod);
-    const maxAllowed =
-      typeof stock.remainingUnits !== 'number'
-        ? 20
-        : Math.max(1, Math.min(20, stock.remainingUnits));
+    const maxAllowed = getMaxOrderQuantity(stock);
     setStep('configure');
     setSelectedImage(prod.coverImage);
     setSelectedSize(checkoutModalProduct.size || prod.sizes?.[0] || 'One Size');
@@ -156,12 +157,12 @@ export function PurchaseSheet() {
   const { product } = checkoutModalProduct;
   const allImages = [product.coverImage, ...(product.extraImages || [])];
   const stockStatus = deriveProductStockStatus(product);
-  const maxQuantity =
-    typeof stockStatus.remainingUnits !== 'number'
-      ? 20
-      : Math.max(1, Math.min(20, stockStatus.remainingUnits));
+  const maxQuantity = getMaxOrderQuantity(stockStatus);
   const clampedQuantity = Math.max(1, Math.min(maxQuantity, quantity));
-  const { label: sheetStockLabel } = getStockPresentation(stockStatus, t.product);
+  const { label: sheetStockLabel, badgeClass: sheetStockBadgeClass } = getStockPresentation(
+    stockStatus,
+    t.product
+  );
 
   const handleProceedToCheckout = () => {
     if (!stockStatus.isAvailable) return;
@@ -357,15 +358,7 @@ export function PurchaseSheet() {
                     <span className="font-mono-nums text-2xl font-semibold text-[var(--ca-text)]">
                       {formatPKR(product.price)}
                     </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                        stockStatus.level === 'out_of_stock'
-                          ? 'bg-red-500/12 text-red-700 dark:text-red-300'
-                          : stockStatus.level === 'low_stock'
-                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                          : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                      }`}
-                    >
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${sheetStockBadgeClass}`}>
                       {sheetStockLabel}
                     </span>
                   </div>
@@ -585,101 +578,30 @@ export function PurchaseSheet() {
             )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Your full name"
-                  className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm text-[var(--ca-text)] focus:border-[var(--ca-accent)] focus:outline-none"
-                />
-                {formErrors.fullName && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.fullName}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                  Mobile Number *
-                </label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="03355329722"
-                  className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm text-[var(--ca-text)] focus:border-[var(--ca-accent)] focus:outline-none"
-                />
-                {formErrors.phone && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.phone}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                  WhatsApp Number *
-                </label>
-                <input
-                  type="tel"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  placeholder="03355329722"
-                  className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm text-[var(--ca-text)] focus:border-[var(--ca-accent)] focus:outline-none"
-                />
-                {formErrors.whatsapp && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.whatsapp}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                  City *
-                </label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="Peshawar"
-                  className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm text-[var(--ca-text)] focus:border-[var(--ca-accent)] focus:outline-none"
-                />
-                {formErrors.city && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.city}</p>
-                )}
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                  Complete Delivery Address *
-                </label>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="House / Street / Sector"
-                  className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm text-[var(--ca-text)] focus:border-[var(--ca-accent)] focus:outline-none"
-                />
-                {formErrors.address && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.address}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
-                  Postal Code *
-                </label>
-                <input
-                  type="text"
-                  value={postalCode}
-                  onChange={(e) => setPostalCode(e.target.value)}
-                  placeholder="25000"
-                  className="mt-1 w-full rounded-xl border border-[var(--ca-border)] bg-[var(--ca-surface-solid)] px-3.5 py-2.5 text-sm text-[var(--ca-text)] focus:border-[var(--ca-accent)] focus:outline-none"
-                />
-                {formErrors.postalCode && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.postalCode}</p>
-                )}
-              </div>
+              {[
+                { key: 'fullName', label: 'Full Name *', type: 'text', value: fullName, onChange: setFullName, placeholder: 'Your full name' },
+                { key: 'phone', label: 'Mobile Number *', type: 'tel', value: phone, onChange: setPhone, placeholder: '03355329722' },
+                { key: 'whatsapp', label: 'WhatsApp Number *', type: 'tel', value: whatsapp, onChange: setWhatsapp, placeholder: '03355329722' },
+                { key: 'city', label: 'City *', type: 'text', value: city, onChange: setCity, placeholder: 'Peshawar' },
+                { key: 'address', label: 'Complete Delivery Address *', type: 'text', value: address, onChange: setAddress, placeholder: 'House / Street / Sector', span2: true },
+                { key: 'postalCode', label: 'Postal Code *', type: 'text', value: postalCode, onChange: setPostalCode, placeholder: '25000' },
+              ].map((field) => (
+                <div key={field.key} className={field.span2 ? 'sm:col-span-2' : undefined}>
+                  <label className="block text-xs font-medium text-[var(--ca-text-muted)]">
+                    {field.label}
+                  </label>
+                  <input
+                    type={field.type}
+                    value={field.value}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    placeholder={field.placeholder}
+                    className={SHEET_INPUT_CLS}
+                  />
+                  {formErrors[field.key] && (
+                    <p className={FIELD_ERROR_CLS}>{formErrors[field.key]}</p>
+                  )}
+                </div>
+              ))}
 
               <div>
                 <label className="block text-xs font-medium text-[var(--ca-text-muted)]">

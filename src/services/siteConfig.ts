@@ -101,22 +101,6 @@ export function getRuntimeOrigin(): string {
   return STORE_CONFIG.siteUrl;
 }
 
-const PRIVATE_DISALLOW_PATHS = [
-  '/admin',
-  '/auth',
-  '/profile',
-  '/orders',
-  '/cart',
-  '/checkout',
-  '/ur/admin',
-  '/ur/auth',
-  '/ur/profile',
-  '/ur/orders',
-  '/ur/cart',
-  '/ur/checkout',
-  '/api/',
-] as const;
-
 const AI_CRAWLER_AGENTS = [
   'GPTBot',
   'OAI-SearchBot',
@@ -140,35 +124,27 @@ export function generateRobotsTxt(options?: {
 }): string {
   const allowAi = options?.aiCrawlersAllow ?? isAiCrawlersAllowed();
   const baseOrigin = (options?.origin || STORE_CONFIG.siteUrl).replace(/\/+$/, '');
-  const disallowLines = PRIVATE_DISALLOW_PATHS.map((p) => `Disallow: ${p}`);
 
   const lines: string[] = [
     '# Cinematic Arts (CA) robots.txt',
+    '# Private routes enforce noindex meta tags and X-Robots-Tag headers.',
     '# Toggle AI_CRAWLERS_ALLOW="false" in environment config to restrict AI bots cleanly.',
     '',
     'User-agent: *',
     'Allow: /',
-    ...disallowLines,
     '',
     'User-agent: Googlebot',
     'Allow: /',
-    ...disallowLines,
     '',
     'User-agent: Bingbot',
     'Allow: /',
-    ...disallowLines,
     '',
     `# AI Crawlers Policy: ${allowAi ? 'ALLOWED (public catalog & FAQ)' : 'BLOCKED'}`,
   ];
 
   for (const bot of AI_CRAWLER_AGENTS) {
     lines.push(`User-agent: ${bot}`);
-    if (allowAi) {
-      lines.push('Allow: /');
-      lines.push(...disallowLines);
-    } else {
-      lines.push('Disallow: /');
-    }
+    lines.push(allowAi ? 'Allow: /' : 'Disallow: /');
     lines.push('');
   }
 

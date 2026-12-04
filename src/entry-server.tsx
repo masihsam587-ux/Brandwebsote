@@ -181,7 +181,16 @@ export function renderRoute(options: {
     };
   }
 
-  const LAZY_PRIVATE_ROUTES = new Set(['/orders', '/profile', '/auth', '/admin', '/status']);
+  const LAZY_PRIVATE_ROUTES = new Set([
+    '/orders',
+    '/cart',
+    '/checkout',
+    '/order-confirmed',
+    '/profile',
+    '/auth',
+    '/admin',
+    '/status',
+  ]);
   const locationPath = `${pathname}${search}`;
   const html = LAZY_PRIVATE_ROUTES.has(basePath)
     ? ''

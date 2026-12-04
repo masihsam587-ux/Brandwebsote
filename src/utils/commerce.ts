@@ -208,7 +208,7 @@ export function calculateAdminAnalytics(
     const rev = Math.max(0, Number(entry.revenue) || 0);
     const cogs = Math.max(0, Number(entry.costOfGoods) || 0);
     const comm = Math.max(0, Number(entry.commissionAmount) || 0);
-    const cnt = Math.max(1, Math.floor(Number(entry.ordersCount) || 1));
+    const cnt = Math.max(0, Math.floor(Number(entry.ordersCount ?? 0) || 0));
     revenue += rev;
     costOfGoods += cogs;
     commissionsPayable += comm;
@@ -251,7 +251,7 @@ export function calculateAdminAnalytics(
     const rev = Math.max(0, Number(entry.revenue) || 0);
     const cogs = Math.max(0, Number(entry.costOfGoods) || 0);
     const comm = Math.max(0, Number(entry.commissionAmount) || 0);
-    const cnt = Math.max(1, Math.floor(Number(entry.ordersCount) || 1));
+    const cnt = Math.max(0, Math.floor(Number(entry.ordersCount ?? 0) || 0));
 
     const prevDay = dailyBuckets.get(dayKey) || { revenue: 0, orders: 0 };
     prevDay.revenue += rev;

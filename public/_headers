@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://plausible.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://plausible.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://plausible.io; style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://plausible.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -11,6 +11,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
 /src/assets/*
@@ -39,49 +42,105 @@
   Cache-Control: public, max-age=604800
 
 /admin
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/admin/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /ur/admin
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/ur/admin/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /profile
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/profile/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /ur/profile
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/ur/profile/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /orders
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/orders/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /ur/orders
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
-/cart
-  X-Robots-Tag: noindex, nofollow
-
-/ur/cart
-  X-Robots-Tag: noindex, nofollow
-
-/checkout
-  X-Robots-Tag: noindex, nofollow
-
-/ur/checkout
+/ur/orders/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /auth
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/auth/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /ur/auth
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/ur/auth/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/cart
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/ur/cart
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/checkout
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/ur/checkout
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /order-confirmed
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /ur/order-confirmed
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /status
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/ur/status
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /404.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/_template.html
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow

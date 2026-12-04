@@ -661,8 +661,8 @@ export const mockAdapter: BackendApi = {
 
     async addManualEntry(adminToken: string, entry) {
       assertAdminTokenFormat(adminToken);
-      const label = sanitizePlainText(entry.label || '', 120);
-      if (!label) throw new Error('Entry label is required.');
+      const label = sanitizePlainText(entry.label || '', 150);
+      if (!label) throw new Error('Batch / Sale Description is required.');
       const state = loadState();
       const created: ManualDashboardEntry = {
         id: `man-${Date.now().toString(36)}`,
@@ -671,8 +671,8 @@ export const mockAdapter: BackendApi = {
         revenue: Math.max(0, Number(entry.revenue) || 0),
         costOfGoods: Math.max(0, Number(entry.costOfGoods) || 0),
         commissionAmount: Math.max(0, Number(entry.commissionAmount) || 0),
-        ordersCount: Math.max(1, Math.floor(Number(entry.ordersCount) || 1)),
-        notes: entry.notes ? sanitizePlainText(entry.notes, 240) : undefined,
+        ordersCount: Math.max(0, Math.floor(Number(entry.ordersCount ?? 0) || 0)),
+        notes: entry.notes ? sanitizePlainText(entry.notes, 500) : undefined,
         createdAt: new Date().toISOString(),
       };
       state.manualEntries.unshift(created);
