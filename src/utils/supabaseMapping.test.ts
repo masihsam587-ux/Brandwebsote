@@ -15,7 +15,7 @@ import {
   parsePlanMonths,
   toFriendlySupabaseError,
 } from './supabaseMapping';
-import { adminManualEntrySchema, urlSlugSchema } from './validation';
+import { adminManualEntrySchema, adminTermsSchema, urlSlugSchema } from './validation';
 
 test('buildProductSlug produces urlSlugSchema-compliant slugs', () => {
   const slug = buildProductSlug("Women's 3-Piece --- Unstitched!!", 'a1b2c3d4-e5f6-7890-1234-567890abcdef');
@@ -281,4 +281,72 @@ test('adminManualEntrySchema validates 0+ numbers, 1-150 description, and <=500 
     }).success,
     false
   );
+  assert.equal(
+    adminManualEntrySchema.safeParse({
+      date: '2026-12-01',
+      label: 'x'.repeat(150),
+      revenue: 0,
+      costOfGoods: 0,
+      commissionAmount: 0,
+      ordersCount: 0,
+    }).success,
+    true
+  );
+  assert.equal(
+    adminManualEntrySchema.safeParse({
+      date: '2026-12-01',
+      label: 'Valid batch',
+      revenue: 100,
+      costOfGoods: -1,
+      commissionAmount: 0,
+      ordersCount: 1,
+    }).success,
+    false
+  );
+  assert.equal(
+    adminManualEntrySchema.safeParse({
+      date: '2026-12-01',
+      label: 'Valid batch',
+      revenue: 100,
+      costOfGoods: 50,
+      commissionAmount: -5,
+      ordersCount: 1,
+    }).success,
+    false
+  );
+  assert.equal(
+    adminManualEntrySchema.safeParse({
+      date: '2026-12-01',
+      label: 'Valid batch',
+      revenue: 100,
+      costOfGoods: 50,
+      commissionAmount: 0,
+      ordersCount: 1.5,
+    }).success,
+    false
+  );
+});
+
+test('adminTermsSchema and toFriendlySupabaseError handle RLS and policy validation', () => {
+  const validTerms = adminTermsSchema.safeParse({
+    effectiveLabel: 'Peshawar · Dec 2026',
+    title: 'Store Terms & Policy',
+    sections: [{ id: 'sec-1', heading: 'Overview', body: 'Orders ship across Pakistan.' }],
+    footerNote: 'Contact us anytime.',
+  });
+  assert.equal(validTerms.success, true);
+
+  const emptySections = adminTermsSchema.safeParse({
+    effectiveLabel: 'Peshawar',
+    title: 'Terms',
+    sections: [],
+    footerNote: '',
+  });
+  assert.equal(emptySections.success, false);
+
+  const rlsErr = toFriendlySupabaseError(
+    { message: 'new row violates row-level security policy for table "manual_entries"' },
+    'Fallback'
+  );
+  assert.match(rlsErr.message, /do not have permission/i);
 });

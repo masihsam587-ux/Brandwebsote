@@ -908,9 +908,18 @@ export const supabaseAdapter = {
         if (s && typeof s === 'object') {
           const rev = Number(s.revenue ?? s.total_revenue ?? analytics.revenue);
           const cogs = Number(s.cost_of_goods ?? s.cogs ?? analytics.costOfGoods);
-          const comm = Number(s.commissions_payable ?? s.commissions ?? analytics.commissionsPayable);
+          const comm = Number(
+            s.commissions_payable ?? s.commissions ?? s.commission ?? analytics.commissionsPayable
+          );
           const gross = Number(s.gross_profit ?? rev - cogs);
           const net = Number(s.net_profit ?? gross - comm);
+          const ordCount = Number(s.orders_count ?? s.total_orders ?? analytics.ordersCount);
+          const compCount = Number(
+            s.completed_orders_count ?? s.completed_orders ?? analytics.completedOrdersCount
+          );
+          const pendCount = Number(
+            s.pending_orders_count ?? s.pending_orders ?? analytics.pendingOrdersCount
+          );
           return {
             ...analytics,
             revenue: Number.isFinite(rev) ? rev : analytics.revenue,
@@ -919,13 +928,13 @@ export const supabaseAdapter = {
             commissionsPayable: Number.isFinite(comm) ? comm : analytics.commissionsPayable,
             netProfit: Number.isFinite(net) ? net : analytics.netProfit,
             profitMarginPct: rev > 0 ? Number(((net / rev) * 100).toFixed(1)) : 0,
-            ordersCount: Number(s.orders_count ?? s.total_orders ?? analytics.ordersCount),
-            completedOrdersCount: Number(
-              s.completed_orders_count ?? s.completed_orders ?? analytics.completedOrdersCount
-            ),
-            pendingOrdersCount: Number(
-              s.pending_orders_count ?? s.pending_orders ?? analytics.pendingOrdersCount
-            ),
+            ordersCount: Number.isFinite(ordCount) ? ordCount : analytics.ordersCount,
+            completedOrdersCount: Number.isFinite(compCount)
+              ? compCount
+              : analytics.completedOrdersCount,
+            pendingOrdersCount: Number.isFinite(pendCount)
+              ? pendCount
+              : analytics.pendingOrdersCount,
           };
         }
       }
@@ -975,7 +984,7 @@ export const supabaseAdapter = {
         .insert(payload)
         .select('id,description,revenue,cost_of_goods,orders_count,commission,notes,entry_date,created_at')
         .single();
-      if (error) throw toFriendlySupabaseError(error, 'Could not save manual ledger entry.');
+      if (error || !data) throw toFriendlySupabaseError(error, 'Could not save manual ledger entry.');
       return mapDbManualEntry(data);
     },
 
@@ -1391,7 +1400,7 @@ export const supabaseAdapter = {
         .from('store_settings')
         .upsert({ key: 'terms_policy', value: nextDoc }, { onConflict: 'key' })
         .select('value')
-        .single();
+        .maybeSingle();
       if (error) throw toFriendlySupabaseError(error, 'Could not save Terms & Policy.');
       return mapDbTermsPolicy(data?.value ?? nextDoc);
     },
