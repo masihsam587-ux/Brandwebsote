@@ -6,7 +6,7 @@ import productGuard, {
   findMatchingActiveProduct,
   injectHeadIntoTemplate,
   parseProductPath,
-} from './product-guard';
+} from '../../netlify/edge-functions/product-guard';
 
 test('parseProductPath validates EN and UR product slugs and rejects invalid paths', () => {
   assert.deepEqual(parseProductPath('/product/khaddar-suit-d8da682d'), {
